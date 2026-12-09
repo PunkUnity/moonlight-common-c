@@ -91,6 +91,10 @@ int LiSendMicrophoneOpusDataEx(const unsigned char* opusData, int opusLength, ui
 
     if ((EncryptionFeaturesEnabled & SS_ENC_MICROPHONE) && micEncryptionCtx != NULL) {
         unsigned char iv[MIC_IV_LEN] = {0};
+        // CIPHER_FLAG_FINISH applies the single standard PKCS7 padding block into
+        // encryptedData. CIPHER_FLAG_PAD_TO_BLOCK_SIZE must not be combined with it:
+        // that pads the input by hand first, so the host would receive two padding
+        // blocks and strip only one.
         unsigned char encryptedData[ROUND_TO_PKCS7_PADDED_LEN(MAX_MIC_PACKET_SIZE)];
         int encryptedLength = (int)sizeof(encryptedData);
         uint32_t ivSeq = BE32(micRiKeyId + micSequenceNumber);
@@ -99,7 +103,7 @@ int LiSendMicrophoneOpusDataEx(const unsigned char* opusData, int opusLength, ui
 
         if (!PltEncryptMessage(micEncryptionCtx,
                                ALGORITHM_AES_CBC,
-                               CIPHER_FLAG_RESET_IV | CIPHER_FLAG_FINISH | CIPHER_FLAG_PAD_TO_BLOCK_SIZE,
+                               CIPHER_FLAG_RESET_IV | CIPHER_FLAG_FINISH,
                                (unsigned char*)StreamConfig.remoteInputAesKey,
                                sizeof(StreamConfig.remoteInputAesKey),
                                iv, sizeof(iv),
